@@ -1,0 +1,46 @@
+name: Playwright Tests CI Pipeline
+
+# Trigger pipeline on Push or Pull Request to main branch
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+
+    steps:
+    # 1. Checkout repository code
+    - uses: actions/checkout@v4
+
+    # 2. Setup Node.js
+    - uses: actions/setup-node@v4
+      with:
+        node-version: lts/*
+
+    # 3. Install NPM dependencies
+    - name: Install dependencies
+      run: npm ci
+
+    # 4. Install Playwright browser binaries + OS dependencies
+    - name: Install Playwright Browsers
+      run: npx playwright install --with-deps
+
+    # 5. Execute Playwright tests with environment variables
+    - name: Run Playwright tests
+      run: npx playwright test
+      env:
+        BASE_URL: ${{ secrets.BASE_URL }}
+        TEST_USER: ${{ secrets.TEST_USER }}
+        TEST_PASS: ${{ secrets.TEST_PASS }}
+
+    # 6. Upload HTML Report as downloadable artifact
+    - uses: actions/upload-artifact@v4
+      if: ${{ !cancelled() }}
+      with:
+        name: playwright-report
+        path: playwright-report/
+        retention-days: 30
